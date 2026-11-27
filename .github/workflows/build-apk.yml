@@ -1,0 +1,49 @@
+name: Construir APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Crear el proyecto Android
+        run: |
+          mkdir app && cd app
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir www
+          curl -fsSL https://radiant-shortbread-69b0a3.netlify.app/ -o www/index.html
+          test -s www/index.html
+          grep -q "Calle Neuronal" www/index.html
+          npx cap init "Calle Neuronal" com.calleneuronal.app --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Construir el APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: calle-neuronal-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
